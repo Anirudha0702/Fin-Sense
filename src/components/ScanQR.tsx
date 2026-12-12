@@ -28,16 +28,18 @@ import {
 // import type { UpiApp } from "@/modules/upi";
 
 import QRScanner from "./QRScanner";
+import { upiService } from "@/services/upi";
 
 type Props = {
   onClose: () => void;
+  onScan:(data:UpiPaymentDetails)=>void
 };
 
 // type PaymentResult = Awaited<
 //   ReturnType<typeof upiService.pay>
 // >;
 
-export default function ScanAndPay({ onClose }: Props) {
+export default function ScanQR({ onClose,onScan }: Props) {
   const { colors } = useTheme();
 
   const [payment, setPayment] =
@@ -64,27 +66,29 @@ export default function ScanAndPay({ onClose }: Props) {
 
   // Decode scanned QR code
   const handleScan = async (data: string): Promise<void> => {
-    // try {
-    //   setLoading(true);
+    try {
+      setLoading(true);
 
-    //   const details = parseUpiQR(data);
-    //   const installedApps = await upiService.getInstalledApps();
+      console.log(data)
 
-    //   setPayment(details);
-    //   setAmount(details.amount?.toString() ?? "");
-    //   // setApps(installedApps);
-    // } catch (error) {
-    //   resetScanner();
+      const details = parseUpiQR(data);
+      onScan(details)
 
-    //   Alert.alert(
-    //     "Invalid QR",
-    //     error instanceof Error
-    //       ? error.message
-    //       : "Unable to process QR code"
-    //   );
-    // } finally {
-    //   setLoading(false);
-    // }
+      // setPayment(details);
+      // setAmount(details.amount?.toString() ?? "");
+      // setApps(installedApps);
+    } catch (error) {
+      resetScanner();
+
+      Alert.alert(
+        "Invalid QR",
+        error instanceof Error
+          ? error.message
+          : "Unable to process QR code"
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   // Launch selected UPI application

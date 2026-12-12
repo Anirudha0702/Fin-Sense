@@ -65,6 +65,15 @@ export default function RootLayout() {
                 backgroundColor: "transparent",
               },
             }}
+          /> <Stack.Screen
+            name="PayModal"
+            options={{
+              presentation: "transparentModal",
+              animation: "slide_from_bottom",
+              contentStyle: {
+                backgroundColor: "transparent",
+              },
+            }}
           />
         </Stack>
         <StatusBar style={isDark ? "light" : "dark"} />

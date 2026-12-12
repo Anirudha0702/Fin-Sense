@@ -32,16 +32,13 @@ export function parseUpiQR(data: string): UpiPaymentDetails {
 
   const rawAmount = params.get("am");
 
-  const amount =
-    rawAmount !== null ? Number(rawAmount) : null;
+  const amount = rawAmount !== null ? Number(rawAmount) : null;
 
   if (
     rawAmount !== null &&
-    (
-      !/^\d+(\.\d{1,2})?$/.test(rawAmount) ||
+    (!/^\d+(\.\d{1,2})?$/.test(rawAmount) ||
       !Number.isFinite(amount) ||
-      amount! <= 0
-    )
+      amount! <= 0)
   ) {
     throw new Error("Invalid payment amount");
   }
@@ -64,12 +61,8 @@ export type UpiPaymentStatus =
   | "pending"
   | "unknown";
 
-export function parseUpiResponse(
-  response: string | null
-) {
-  const params = new URLSearchParams(
-    (response ?? "").replace(/^\?/, "")
-  );
+export function parseUpiResponse(response: string | null) {
+  const params = new URLSearchParams((response ?? "").replace(/^\?/, ""));
 
   const fields = new Map<string, string>();
 
@@ -77,10 +70,7 @@ export function parseUpiResponse(
     fields.set(key.toLowerCase(), value);
   });
 
-  const rawStatus = fields
-    .get("status")
-    ?.trim()
-    .toUpperCase();
+  const rawStatus = fields.get("status")?.trim().toUpperCase();
 
   let status: UpiPaymentStatus = "unknown";
 

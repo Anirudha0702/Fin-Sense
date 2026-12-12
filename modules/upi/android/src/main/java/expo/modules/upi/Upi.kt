@@ -3,6 +3,7 @@ package expo.modules.upi
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.net.Uri
 import android.util.Base64
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -62,14 +63,26 @@ class Upi : Module() {
             }.distinctBy { it.activityInfo.packageName }
 
             apps.map { resolveInfo ->
-                    mapOf(
-                        "packageName" to resolveInfo.activityInfo.packageName,
-                        "appName" to resolveInfo.loadLabel(pkgManager).toString(),
-                        "appIcon" to drawableToBase64(
-                            resolveInfo.activityInfo.loadIcon(pkgManager)
-                        )
+                mapOf(
+                    "packageName" to resolveInfo.activityInfo.packageName,
+                    "appName" to resolveInfo.loadLabel(pkgManager).toString(),
+                    "appIcon" to drawableToBase64(
+                        resolveInfo.activityInfo.loadIcon(pkgManager)
                     )
-                }
+                )
+            }
+        }
+
+        AsyncFunction("openPayment") { payment: Map<String, Any?>,
+                                       packageName: String ->
+            val uri = Uri.parse(payment["rawUri"] as String)
+
+            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                setPackage(packageName)
+            }
+
+            appContext.currentActivity?.startActivity(intent)
+
         }
     }
 }

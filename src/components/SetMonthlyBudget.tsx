@@ -3,7 +3,6 @@ import { useBudget } from "@/hooks/useBudget";
 import { useTheme } from "@/hooks/useTheme";
 import { budgetService } from "@/services/budget";
 import { MaterialIcons } from "@expo/vector-icons";
-import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   Keyboard,

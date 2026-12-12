@@ -2,12 +2,13 @@
 //   type UpiApp,
 // } from "@/modules/upi";
 
-import { parseUpiQR, parseUpiResponse } from "@/utils";
+import Upi, { TApp } from "@/modules/upi/src/Upi";
+import { parseUpiQR, UpiPaymentDetails } from "@/utils";
 
 export const upiService = {
-  async getInstalledApps(): Promise<any[]> {
+  async getInstalledApps(): Promise<TApp[]> {
     try {
-      return [];
+      return await Upi.getAvailableUpiApps();
     } catch (error) {
       throw new Error("Failed to retrieve UPI apps", {
         cause: error,
@@ -15,19 +16,11 @@ export const upiService = {
     }
   },
 
-  async pay(
-    uri: string,
-    packageName: string
-  ): Promise<ReturnType<typeof parseUpiResponse>> {
-    parseUpiQR(uri);
-
+  async pay(upi: UpiPaymentDetails, packageName: string): Promise<void> {
     try {
-      // const result = await UpiPayment.pay(
-      //   uri,
-      //   packageName
-      // );
+      const result = await Upi.openPayment(upi, packageName);
 
-      return parseUpiResponse("");
+      // return parseUpiResponse("");
     } catch (error) {
       throw new Error("Unable to launch UPI payment", {
         cause: error,
