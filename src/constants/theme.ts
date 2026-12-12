@@ -34,6 +34,52 @@ export const Colors = {
     card: "#FFFFFF",
     insight: "#DDF5ED",
     insightText: "#007F6D",
+
+    // Chart colors
+    chart: {
+      primary: "#007F6D",
+      secondary: "#062B50",
+
+      grid: "#E2E8F0",
+      axis: "#94A3B8",
+      label: "#64748B",
+
+      tooltip: "#0F172A",
+      tooltipText: "#FFFFFF",
+
+      areaStart: "#007F6D",
+      areaEnd: "#007F6D",
+
+      category: {
+        bills: "#2563EB",
+        food: "#EA580C",
+        shopping: "#9333EA",
+        transport: "#0D9488",
+        entertainment: "#DB2777",
+        health: "#16A34A",
+        education: "#CA8A04",
+        others: "#64748B",
+      },
+
+      paymentMethod: {
+        upi: "#007F6D",
+        cash: "#2563EB",
+        credit_card: "#9333EA",
+        debit_card: "#EA580C",
+        bank_transfer: "#0891B2",
+      },
+
+      palette: [
+        "#007F6D",
+        "#2563EB",
+        "#9333EA",
+        "#EA580C",
+        "#DB2777",
+        "#0891B2",
+        "#CA8A04",
+        "#64748B",
+      ],
+    },
   },
 
   dark: {
@@ -71,6 +117,52 @@ export const Colors = {
     card: "#152235",
     insight: "#113B37",
     insightText: "#5EEAD4",
+
+    // Chart colors
+    chart: {
+      primary: "#2DD4BF",
+      secondary: "#60A5FA",
+
+      grid: "#263548",
+      axis: "#64748B",
+      label: "#94A3B8",
+
+      tooltip: "#EDF1F5",
+      tooltipText: "#0F172A",
+
+      areaStart: "#2DD4BF",
+      areaEnd: "#2DD4BF",
+
+      category: {
+        bills: "#60A5FA",
+        food: "#FB923C",
+        shopping: "#C084FC",
+        transport: "#2DD4BF",
+        entertainment: "#F472B6",
+        health: "#34D399",
+        education: "#FACC15",
+        others: "#94A3B8",
+      },
+
+      paymentMethod: {
+        upi: "#2DD4BF",
+        cash: "#60A5FA",
+        credit_card: "#C084FC",
+        debit_card: "#FB923C",
+        bank_transfer: "#22D3EE",
+      },
+
+      palette: [
+        "#2DD4BF",
+        "#60A5FA",
+        "#C084FC",
+        "#FB923C",
+        "#F472B6",
+        "#22D3EE",
+        "#FACC15",
+        "#94A3B8",
+      ],
+    },
   },
 };
 

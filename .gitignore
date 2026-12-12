@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+/modules/upi/android/build
+/modules/upi/android/.gradle
+

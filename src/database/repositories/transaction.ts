@@ -91,4 +91,37 @@ export const transactionRepository = {
 
     return deletedTransaction;
   },
+  async getAllTransactions() {
+  return db
+    .select()
+    .from(transactions)
+    .orderBy(desc(transactions.createdAt));
+},
+
+async importTransactions(
+  records: (typeof transactions.$inferInsert)[]
+) {
+  if (!records.length) return;
+
+  await db.transaction(async (tx) => {
+    for (const record of records) {
+      await tx
+        .insert(transactions)
+        .values(record)
+        .onConflictDoUpdate({
+          target: transactions.id,
+          set: {
+            title: record.title,
+            description: record.description,
+            amount: record.amount,
+            currency: record.currency,
+            category: record.category,
+            paymentMethod: record.paymentMethod,
+            createdAt: record.createdAt,
+            updatedAt: record.updatedAt,
+          },
+        });
+    }
+  });
+},
 };

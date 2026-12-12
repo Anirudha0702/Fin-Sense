@@ -116,7 +116,7 @@ export default function Layout() {
       />
 
       <Tabs.Screen
-        name="Create"
+        name="Payment"
         options={{
           title: "Pay",
           tabBarIcon: ({ focused }) => (

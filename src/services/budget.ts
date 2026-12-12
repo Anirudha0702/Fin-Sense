@@ -46,6 +46,18 @@ export const budgetService = {
     }
   },
 
+  async getMostRecentBudget(): Promise<Budget | null> {
+    try {
+      return await budgetRepository.getMostRecentBudget();
+    } catch (error) {
+      console.error("[BudgetService.getMostRecentBudget]", error);
+
+      throw new Error("Failed to retrieve most recent budget", {
+        cause: error,
+      });
+    }
+  },
+
   getBudgetQuery(month: number, year: number) {
     return budgetRepository.getBudgetQuery(month, year);
   },

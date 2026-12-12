@@ -31,8 +31,6 @@ export default function SpendingKPI() {
   } = useMonthlyOverview();
 
   const hasBudget = budget !== null && budget.currency === "INR";
-  console.log(budget?.amount,totalSpent)
-
   const budgetColor =
     budgetPercentage >= 100
       ? "#EF4444"

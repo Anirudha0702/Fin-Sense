@@ -3,5 +3,8 @@
     "source.fixAll": "explicit",
     "source.organizeImports": "explicit",
     "source.sortMembers": "explicit"
-  }
-}
+  },
+  "intellij.projects": [
+    { "type": "gradle", "path": "file:///E:/My%20projects/fin-sense/android" }
+  ]
+}   

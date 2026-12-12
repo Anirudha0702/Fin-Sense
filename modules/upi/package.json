@@ -1,0 +1,6 @@
+{
+  "name": "upi",
+  "version": "1.0.0",
+  "main": "Upi.ts",
+  "types": "Upi.ts"
+}

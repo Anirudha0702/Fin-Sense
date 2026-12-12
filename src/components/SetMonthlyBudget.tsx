@@ -1,9 +1,10 @@
 import { FontSize, FontWeight, Spacing } from "@/constants/theme";
+import { useBudget } from "@/hooks/useBudget";
 import { useTheme } from "@/hooks/useTheme";
 import { budgetService } from "@/services/budget";
 import { MaterialIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Keyboard,
   Pressable,
@@ -16,10 +17,10 @@ import Toast from "react-native-toast-message";
 
 export default function SetMonthlyBudget() {
   const { colors } = useTheme();
-  const router = useRouter();
-
+  const {budget, loading, refetch} = useBudget();
   const [amount, setAmount] = useState("");
   const [focused, setFocused] = useState(false);
+  
 
   const currencySymbol = "₹";
 
@@ -37,6 +38,7 @@ export default function SetMonthlyBudget() {
         type: "success",
         text1: "Budget updated successfully",
       });
+      refetch();
     } catch (error: any) {
       Toast.show({
         type: "error",
@@ -48,7 +50,26 @@ export default function SetMonthlyBudget() {
 
     Keyboard.dismiss();
   };
-
+  useEffect(() => {
+  setAmount(
+    budget?.amount != null
+      ? (budget.amount / 100).toString()
+      : ""
+  );
+}, [budget?.amount]);
+  if(loading) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+      >
+        <Text style={{ color: colors.text }}>Loading...</Text>
+      </View>
+    );
+  }
   return (
     <View>
       <Text
