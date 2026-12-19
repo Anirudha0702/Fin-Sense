@@ -15,6 +15,34 @@
       "when": 1795812898917,
       "tag": "0001_bumpy_sleepwalker",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797671299545,
+      "tag": "0002_yellow_mandroid",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1797673376812,
+      "tag": "0003_neat_sauron",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797706716031,
+      "tag": "0004_equal_sauron",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797708107585,
+      "tag": "0005_new_northstar",
+      "breakpoints": true
     }
   ]
 }
