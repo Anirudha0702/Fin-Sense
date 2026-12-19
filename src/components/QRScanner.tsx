@@ -37,6 +37,10 @@ export default function QRScanner({ onScan }: Props) {
           scanned.current = true;
           onScan(data);
         }}
+        onTouchCancel={()=>{
+          console.log("cancecl")
+          scanned.current=false
+        }}
       />
     </View>
   );

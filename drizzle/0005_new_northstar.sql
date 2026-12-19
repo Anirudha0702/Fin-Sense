@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX `payees_upi_id_unique` ON `payees` (`upi_id`);

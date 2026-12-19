@@ -1,18 +1,25 @@
 import { UpiPaymentDetails } from "@/utils";
-import { requireNativeModule } from "expo-modules-core";
+import { NativeModule, requireNativeModule } from "expo-modules-core";
 
 export type TApp = {
   packageName: string;
   appName: string;
   appIcon: string;
 };
-
-type UpiType = {
-  hello(): string;
-  getAvailableUpiApps(): Promise<TApp[]>;
-  openPayment(payment: UpiPaymentDetails, packageName: string): Promise<void>;
+type PaymentResult = {
+  response: string | null;
+  resultCode: number;
+};
+type UpiEvents = {
+  PaymentResult: (result: PaymentResult) => void;
 };
 
-const Upi = requireNativeModule<UpiType>("Upi");
+declare class UpiModule extends NativeModule<UpiEvents> {
+  hello(): string;
+  openPayment(payment: UpiPaymentDetails, packageName: string): Promise<void>;
+  getAvailableUpiApps(upi: string): Promise<TApp[]>;
+}
+
+const Upi = requireNativeModule<UpiModule>("Upi");
 
 export default Upi;

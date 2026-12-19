@@ -1,5 +1,6 @@
 import AddTransactionCard from "@/components/AddTransactionCard";
 import GreetingCard from "@/components/GreetingCard";
+import Payees from "@/components/Payees";
 import SpendingKPI from "@/components/SpendingKPI";
 import { useTheme } from "@/hooks/useTheme";
 import { useRouter } from "expo-router";
@@ -20,6 +21,7 @@ export default function HomeScreen() {
       <GreetingCard />
       <SpendingKPI />
       <AddTransactionCard />
+      <Payees />
     </View>
   );
 }

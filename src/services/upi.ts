@@ -3,12 +3,22 @@
 // } from "@/modules/upi";
 
 import Upi, { TApp } from "@/modules/upi/src/Upi";
-import { parseUpiQR, UpiPaymentDetails } from "@/utils";
+import { UpiPaymentDetails } from "@/utils";
 
 export const upiService = {
-  async getInstalledApps(): Promise<TApp[]> {
+  async getInstalledApps(uri: string): Promise<TApp[]> {
     try {
-      return await Upi.getAvailableUpiApps();
+      const [base, query = ""] = uri.split("?");
+      const params = new URLSearchParams(query);
+
+      if (!params.has("am")) {
+        params.set("am", "1.00");
+      }
+
+      const updatedUri = `${base}?${params.toString()}`;
+      console.log("updated   ", updatedUri);
+
+      return await Upi.getAvailableUpiApps(updatedUri);
     } catch (error) {
       throw new Error("Failed to retrieve UPI apps", {
         cause: error,

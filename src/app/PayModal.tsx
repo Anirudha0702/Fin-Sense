@@ -1,11 +1,22 @@
+import {
+  Category,
+  CATEGORY,
+  CATEGORY_LABELS,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_METHODS,
+  PaymentMethod,
+} from "@/constants/enums";
 import { FontSize, FontWeight, Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
-import { TApp } from "@/modules/upi/src/Upi";
+import Upi, { TApp } from "@/modules/upi/src/Upi";
+import { CreatePayeeInput, payeeService } from "@/services/payee";
+import { transactionService } from "@/services/transcation";
 import { upiService } from "@/services/upi";
 import { UpiPaymentDetails } from "@/utils";
 import { MaterialIcons } from "@expo/vector-icons";
-import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
+import { Picker } from "@react-native-picker/picker";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -16,6 +27,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import Toast from "react-native-toast-message";
 
 const PayModal = () => {
   const { colors } = useTheme();
@@ -23,18 +35,25 @@ const PayModal = () => {
     paymentData: string;
   }>();
 
-  const payment: UpiPaymentDetails | null = paymentData
-    ? JSON.parse(paymentData)
-    : null;
+  const payment = useMemo<UpiPaymentDetails | null>(
+    () => (paymentData ? JSON.parse(paymentData) : null),
+    [paymentData],
+  );
+  const router = useRouter();
   const [amount, setAmount] = useState<string>(`${payment?.amount ?? ""}`);
   const [apps, setApps] = useState<TApp[]>([]);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("upi");
+  const [category, setCategory] = useState<Category>("bills");
+  const launchedAmountRef = useRef<number | null>(null);
   const getApps = async () => {
-    const apps = await upiService.getInstalledApps();
+    if (!payment) return;
+    const apps = await upiService.getInstalledApps(payment.rawUri);
     setApps(apps);
   };
   const pay = async (packageName: string) => {
     try {
       if (!payment) return;
+      launchedAmountRef.current=Number(amount)
       const updatedPayment = {
         ...payment,
         amount: Number(amount),
@@ -49,8 +68,58 @@ const PayModal = () => {
       console.error("UPI payment launch failed:", error);
     }
   };
+  const labelStyle = {
+    color: colors.text,
+    fontSize: FontSize.sm,
+    fontWeight: FontWeight.semibold,
+    marginBottom: Spacing.sm,
+    
+  };
   useEffect(() => {
+    if (!payment) return;
     getApps();
+  }, [payment]);
+  useEffect(() => {
+    const subscription = Upi.addListener("PaymentResult",async (result) => {
+      if (!payment) return;
+
+      const transaction = {
+        amount: Math.round(launchedAmountRef.current ?? 0),
+        title: `To ${payment?.name}`,
+        paymentMethod,
+        category,
+        description: payment.note ?? null,
+        currency: "INR",
+        upiId:payment.upiId
+      };
+      console.log(transaction)
+      try {
+        await transactionService.addTransaction({
+          ...transaction,
+        });
+        const payee:CreatePayeeInput={
+          name:payment.name??'Unknown User',
+          upiId:payment.upiId,
+          displayName:payment.name??'Unknown user',
+          type:payment.rawUri.includes("transation")||payment.rawUri.includes("tr")?'business':'person'
+
+        }
+        await payeeService.createPayee(payee)
+        router.back();
+        Toast.show({
+          type: "success",
+          text1: "Transaction added.",
+        });
+      } catch (error) {
+        console.log(error)
+        Toast.show({
+          type: "error",
+          text1: "Failed to add transaction.",
+        });
+      }
+    });
+
+    return () => subscription.remove();
   }, []);
   if (!payment) return null;
   return (
@@ -151,7 +220,64 @@ const PayModal = () => {
             <Text style={{ color: colors.text }}>{payment.note}</Text>
           )}
         </View>
+        <View>
+          <Text style={labelStyle}>Payment Method</Text>
 
+          <View
+            style={{
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: Radius.sm,
+              backgroundColor: colors.card,
+              overflow: "hidden",
+            }}
+          >
+            <Picker
+              selectedValue={paymentMethod}
+              onValueChange={setPaymentMethod}
+              dropdownIconColor={colors.text}
+              style={{ color: colors.text }}
+            >
+              {PAYMENT_METHODS.map((method) => (
+                <Picker.Item
+                  key={method}
+                  label={PAYMENT_METHOD_LABELS[method]}
+                  value={method}
+                />
+              ))}
+            </Picker>
+          </View>
+        </View>
+
+        {/* Category */}
+        <View>
+          <Text style={labelStyle}>Category</Text>
+
+          <View
+            style={{
+              borderWidth: 1,
+              borderColor: colors.border,
+              borderRadius: Radius.sm,
+              backgroundColor: colors.card,
+              overflow: "hidden",
+            }}
+          >
+            <Picker
+              selectedValue={category}
+              onValueChange={setCategory}
+              dropdownIconColor={colors.text}
+              style={{ color: colors.text }}
+            >
+              {CATEGORY.map((item) => (
+                <Picker.Item
+                  key={CATEGORY_LABELS[item]}
+                  label={CATEGORY_LABELS[item]}
+                  value={item}
+                />
+              ))}
+            </Picker>
+          </View>
+        </View>
         {/* UPI application selector */}
         <Text
           style={{

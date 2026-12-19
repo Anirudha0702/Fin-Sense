@@ -1,3 +1,4 @@
+import { MaterialIcons } from "@expo/vector-icons";
 import { useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -8,49 +9,41 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { MaterialIcons } from "@expo/vector-icons";
 
-import {
-  FontSize,
-  FontWeight,
-  Radius,
-  Spacing,
-} from "@/constants/theme";
+import { FontSize, FontWeight, Radius, Spacing } from "@/constants/theme";
 
 import { useTheme } from "@/hooks/useTheme";
 // import { upiService } from "@/services/upi";
 
-import {
-  parseUpiQR,
-  type UpiPaymentDetails,
-} from "@/utils";
+import { parseUpiQR, type UpiPaymentDetails } from "@/utils";
 
 // import type { UpiApp } from "@/modules/upi";
 
+import { Camera } from "expo-camera";
+import * as ImagePicker from "expo-image-picker";
+import Toast from "react-native-toast-message";
 import QRScanner from "./QRScanner";
-import { upiService } from "@/services/upi";
 
 type Props = {
   onClose: () => void;
-  onScan:(data:UpiPaymentDetails)=>void
+  onScan: (data: UpiPaymentDetails) => void;
 };
 
 // type PaymentResult = Awaited<
 //   ReturnType<typeof upiService.pay>
 // >;
 
-export default function ScanQR({ onClose,onScan }: Props) {
+export default function ScanQR({ onClose, onScan }: Props) {
   const { colors } = useTheme();
 
-  const [payment, setPayment] =
-    useState<UpiPaymentDetails | null>(null);
+  const [payment, setPayment] = useState<UpiPaymentDetails | null>(null);
 
   // const [apps, setApps] = useState<UpiApp[]>([]);
   const [amount, setAmount] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
 
-  const [result, setResult] =
-    useState<any | null>(null);
+  const [result, setResult] = useState<any | null>(null);
+  const [userAcceptedAlert, setUserAcceptedAlert] = useState(false);
 
   const [scannerKey, setScannerKey] = useState<number>(0);
 
@@ -69,10 +62,10 @@ export default function ScanQR({ onClose,onScan }: Props) {
     try {
       setLoading(true);
 
-      console.log(data)
+      console.log(data);
 
       const details = parseUpiQR(data);
-      onScan(details)
+      onScan(details);
 
       // setPayment(details);
       // setAmount(details.amount?.toString() ?? "");
@@ -80,73 +73,55 @@ export default function ScanQR({ onClose,onScan }: Props) {
     } catch (error) {
       resetScanner();
 
-      Alert.alert(
-        "Invalid QR",
-        error instanceof Error
-          ? error.message
-          : "Unable to process QR code"
-      );
+      if (!userAcceptedAlert) {
+        Alert.alert(
+          "Invalid QR",
+          error instanceof Error ? error.message : "Unable to process QR code",
+          [
+            {
+              text: "OK",
+              onPress: () => {
+                setUserAcceptedAlert(false);
+              },
+            },
+          ],
+        );
+        setUserAcceptedAlert(true);
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  // Launch selected UPI application
-  // const handlePayment = async (
-  //   packageName: string
-  // ): Promise<void> => {
-  //   if (!payment || paymentLock.current || result) return;
+  const handleUploadFromGalary = async () => {
+    const picker = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      allowsEditing: false,
+      quality: 1,
+    });
+    if (picker.canceled) return null;
 
-  //   const paymentAmount = Number(amount);
+    const imageUri = picker.assets[0].uri;
 
-  //   if (
-  //     !/^\d+(\.\d{1,2})?$/.test(amount.trim()) ||
-  //     !Number.isFinite(paymentAmount) ||
-  //     paymentAmount <= 0 ||
-  //     !Number.isSafeInteger(Math.round(paymentAmount * 100))
-  //   ) {
-  //     Alert.alert("Invalid amount", "Enter a valid amount");
-  //     return;
-  //   }
+    const results = await Camera.scanFromURLAsync(imageUri, ["qr"]);
+    if (results.length === 0) {
+      Toast.show({
+        type: "error",
+        text1: "Failed to load QR",
+      });
+      return;
+    }
 
-  //   paymentLock.current = true;
+    if (results.length > 1) {
+      Toast.show({
+        type: "error",
+        text1: "Multiple QR deteted in image.",
+      });
+      return;
+    }
 
-  //   try {
-  //     setLoading(true);
-
-  //     let uri = payment.rawUri;
-
-  //     // Static QR codes may not contain an amount
-  //     if (payment.amount === null) {
-  //       const url = new URL(uri);
-
-  //       if (url.searchParams.has("sign")) {
-  //         throw new Error("Cannot modify a signed QR code");
-  //       }
-
-  //       url.searchParams.set("am", paymentAmount.toFixed(2));
-
-  //       uri = url.toString();
-  //     }
-
-  //     const response = await upiService.pay(
-  //       uri,
-  //       packageName
-  //     );
-
-  //     setResult(response);
-  //   } catch (error) {
-  //     Alert.alert(
-  //       "Payment error",
-  //       error instanceof Error
-  //         ? error.message
-  //         : "Unable to initiate payment"
-  //     );
-  //   } finally {
-  //     paymentLock.current = false;
-  //     setLoading(false);
-  //   }
-  // };
+    handleScan(results[0].data);
+  };
 
   const resultLabels: Record<any["status"], string> = {
     success_reported: "Payment success reported",
@@ -180,11 +155,7 @@ export default function ScanQR({ onClose,onScan }: Props) {
         }}
       >
         <Pressable onPress={onClose} disabled={loading}>
-          <MaterialIcons
-            name="arrow-back"
-            size={26}
-            color={colors.text}
-          />
+          <MaterialIcons name="arrow-back" size={26} color={colors.text} />
         </Pressable>
 
         <Text
@@ -208,14 +179,9 @@ export default function ScanQR({ onClose,onScan }: Props) {
             gap: Spacing.md,
           }}
         >
-          <ActivityIndicator
-            size="large"
-            color={colors.accent}
-          />
+          <ActivityIndicator size="large" color={colors.accent} />
 
-          <Text style={{ color: colors.text }}>
-            Processing...
-          </Text>
+          <Text style={{ color: colors.text }}>Processing...</Text>
         </View>
       ) : result ? (
         /* Payment result */
@@ -273,8 +239,8 @@ export default function ScanQR({ onClose,onScan }: Props) {
               textAlign: "center",
             }}
           >
-            Verify the payment in your UPI app before
-            recording the expense or retrying.
+            Verify the payment in your UPI app before recording the expense or
+            retrying.
           </Text>
 
           <Pressable
@@ -297,12 +263,31 @@ export default function ScanQR({ onClose,onScan }: Props) {
             </Text>
           </Pressable>
         </View>
-      ) : !payment ? (
+      ) :!payment ? (
         /* QR Scanner */
-        <QRScanner
-          key={scannerKey}
-          onScan={handleScan}
-        />
+        <>
+          <QRScanner key={scannerKey} onScan={handleScan} />
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              gap: Spacing.md,
+              justifyContent: "center",
+            }}
+          >
+            <Pressable
+              onPress={handleUploadFromGalary}
+              style={{
+                padding: Spacing.md,
+                alignItems: "center",
+                backgroundColor: colors.accent,
+                borderRadius: Radius.sm,
+              }}
+            >
+              <Text style={{ color: colors.text }}>Upload from Device</Text>
+            </Pressable>
+          </View>
+        </>
       ) : (
         /* Payment details */
         <ScrollView
@@ -391,9 +376,7 @@ export default function ScanQR({ onClose,onScan }: Props) {
             </Text>
 
             {payment.note && (
-              <Text style={{ color: colors.text }}>
-                {payment.note}
-              </Text>
+              <Text style={{ color: colors.text }}>{payment.note}</Text>
             )}
           </View>
 
@@ -407,68 +390,6 @@ export default function ScanQR({ onClose,onScan }: Props) {
             PAY USING
           </Text>
 
-          {/* {apps.map((app) => (
-            <Pressable
-              key={app.packageName}
-              onPress={() => handlePayment(app.packageName)}
-              style={({ pressed }) => ({
-                flexDirection: "row",
-                alignItems: "center",
-                borderWidth: 1,
-                borderColor: colors.border,
-                borderRadius: Radius.sm,
-                padding: Spacing.md,
-                gap: Spacing.md,
-                opacity: pressed ? 0.6 : 1,
-              })}
-            >
-              <View
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: Radius.sm,
-                  backgroundColor: `${colors.accent}20`,
-                  alignItems: "center",
-                  justifyContent: "center",
-                }}
-              >
-                <MaterialIcons
-                  name="account-balance-wallet"
-                  size={24}
-                  color={colors.accent}
-                />
-              </View>
-
-              <Text
-                style={{
-                  flex: 1,
-                  color: colors.text,
-                  fontSize: FontSize.md,
-                  fontWeight: FontWeight.bold,
-                }}
-              >
-                {app.name}
-              </Text>
-
-              <MaterialIcons
-                name="chevron-right"
-                size={24}
-                color={colors.accent}
-              />
-            </Pressable>
-          ))} */}
-
-          {/* {apps.length === 0 && (
-            <Text
-              style={{
-                color: colors.error,
-                textAlign: "center",
-              }}
-            >
-              No compatible UPI applications installed
-            </Text>
-          )} */}
-
           <Pressable
             onPress={resetScanner}
             style={{
@@ -476,9 +397,7 @@ export default function ScanQR({ onClose,onScan }: Props) {
               alignItems: "center",
             }}
           >
-            <Text style={{ color: colors.accent }}>
-              Scan another QR code
-            </Text>
+            <Text style={{ color: colors.accent }}>Scan another QR code</Text>
           </Pressable>
 
           <View

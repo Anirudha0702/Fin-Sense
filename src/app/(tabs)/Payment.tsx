@@ -3,24 +3,23 @@ import { FontSize, FontWeight, Radius, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/useTheme";
 import { UpiPaymentDetails } from "@/utils";
 import { MaterialIcons } from "@expo/vector-icons";
+import * as Linking from "expo-linking";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-
 export default function Pay() {
   const { colors } = useTheme();
   const [scanning, setScanning] = useState(false);
-  const router=useRouter()
- 
-  
+  const router = useRouter();
+
   const onQrScan = (data: UpiPaymentDetails) => {
-    
+    setScanning(false)
     router.navigate({
-    pathname: "/PayModal",
-    params: {
-      paymentData: JSON.stringify(data),
-    },
-  })
+      pathname: "/PayModal",
+      params: {
+        paymentData: JSON.stringify(data),
+      },
+    });
   };
 
   const onScanClose = () => setScanning(false);
@@ -90,10 +89,8 @@ export default function Pay() {
             Scan QR Code
           </Text>
         </View>
+        
       </Pressable>
-
-      
-      
     </View>
   );
 }

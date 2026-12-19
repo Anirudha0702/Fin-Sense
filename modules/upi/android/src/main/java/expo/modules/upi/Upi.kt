@@ -1,18 +1,24 @@
 package expo.modules.upi
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.net.Uri
 import android.util.Base64
+import android.util.Log
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.types.toReturnType
 import java.io.ByteArrayOutputStream
 
 
 class Upi : Module() {
 
+   
 
+    
     private fun drawableToBase64(drawable: android.graphics.drawable.Drawable): String {
         val bitmap = Bitmap.createBitmap(
             drawable.intrinsicWidth.coerceAtLeast(1),
@@ -29,10 +35,14 @@ class Upi : Module() {
 
         return Base64.encodeToString(outputStream.toByteArray(), Base64.NO_WRAP)
     }
-
+    
+    private val UPI_REQUEST_CODE = 1001
+    
     override fun definition() = ModuleDefinition {
 
         Name("Upi")
+        
+         Events("PaymentResult")
 
         // Synchronous function
         Function("hello") {
@@ -40,38 +50,37 @@ class Upi : Module() {
         }
 
 
-        AsyncFunction("getAvailableUpiApps") {
-            val context = appContext.reactContext ?: throw Exception("React context not found")
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                data = android.net.Uri.parse("upi://pay")
-            }
-
-            val pkgManager = context.packageManager
-            val schemes = listOf(
-                "upi://pay",
-                "credpay://upi/pay"
-            )
-            val apps = schemes.flatMap { scheme ->
+        AsyncFunction("getAvailableUpiApps") { uri: String ->
+            try {
+                val context = appContext.reactContext ?: throw Exception("React context not found")
                 val intent = Intent(Intent.ACTION_VIEW).apply {
-                    data = android.net.Uri.parse(scheme)
+                    data = Uri.parse(uri)
                 }
 
-                pkgManager.queryIntentActivities(
-                    intent,
-                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
-                )
-            }.distinctBy { it.activityInfo.packageName }
+                val pkgManager = context.packageManager
+                Log.d("UPI_DEBUG", "URI = $uri")
 
-            apps.map { resolveInfo ->
-                mapOf(
-                    "packageName" to resolveInfo.activityInfo.packageName,
-                    "appName" to resolveInfo.loadLabel(pkgManager).toString(),
-                    "appIcon" to drawableToBase64(
-                        resolveInfo.activityInfo.loadIcon(pkgManager)
+                val apps = pkgManager.queryIntentActivities(
+                    intent,
+                    PackageManager.MATCH_ALL
+                ).distinctBy { it.activityInfo.packageName }
+                Log.d("UPI_DEBUG", "MATCHES = ${apps.size}")
+                apps.map { resolveInfo ->
+                    mapOf(
+                        "packageName" to resolveInfo.activityInfo.packageName,
+                        "appName" to resolveInfo.loadLabel(pkgManager).toString(),
+                        "appIcon" to drawableToBase64(
+                            resolveInfo.activityInfo.loadIcon(pkgManager)
+                        )
                     )
-                )
+                }
+            } catch (e: Exception) {
+                Log.e("UPI_DEBUG", "Failed to get UPI apps", e)
+                throw e
             }
         }
+
+
 
         AsyncFunction("openPayment") { payment: Map<String, Any?>,
                                        packageName: String ->
@@ -81,8 +90,22 @@ class Upi : Module() {
                 setPackage(packageName)
             }
 
-            appContext.currentActivity?.startActivity(intent)
+            appContext.currentActivity?.startActivityForResult(intent,UPI_REQUEST_CODE)
 
-        }
+        }.runOnQueue(Queues.MAIN)
+        
+        
+        
+        OnActivityResult { _,result->
+            if(result.requestCode==UPI_REQUEST_CODE) {
+                val res=result.data?.getStringExtra("response")
+                sendEvent("PaymentResult",
+                    mapOf(
+                        "response" to res,
+                            "resultCode" to result.resultCode
+                    ))
+            }
+            
+         }
     }
 }
