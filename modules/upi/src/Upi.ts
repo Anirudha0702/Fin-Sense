@@ -6,9 +6,12 @@ export type TApp = {
   appName: string;
   appIcon: string;
 };
+export type UpiPaymentStatus =
+  "SUCCESS"|"FAILED"|"PENDING"|"UNKNOWN"
 type PaymentResult = {
   response: string | null;
   resultCode: number;
+  status:UpiPaymentStatus
 };
 type UpiEvents = {
   PaymentResult: (result: PaymentResult) => void;
