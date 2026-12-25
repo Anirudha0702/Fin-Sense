@@ -10,15 +10,12 @@ import android.util.Log
 import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
-import expo.modules.kotlin.types.toReturnType
 import java.io.ByteArrayOutputStream
 
 
 class Upi : Module() {
 
-   
 
-    
     private fun drawableToBase64(drawable: android.graphics.drawable.Drawable): String {
         val bitmap = Bitmap.createBitmap(
             drawable.intrinsicWidth.coerceAtLeast(1),
@@ -35,14 +32,14 @@ class Upi : Module() {
 
         return Base64.encodeToString(outputStream.toByteArray(), Base64.NO_WRAP)
     }
-    
+
     private val UPI_REQUEST_CODE = 1001
-    
+
     override fun definition() = ModuleDefinition {
 
         Name("Upi")
-        
-         Events("PaymentResult")
+
+        Events("PaymentResult")
 
         // Synchronous function
         Function("hello") {
@@ -90,22 +87,39 @@ class Upi : Module() {
                 setPackage(packageName)
             }
 
-            appContext.currentActivity?.startActivityForResult(intent,UPI_REQUEST_CODE)
+            appContext.currentActivity?.startActivityForResult(intent, UPI_REQUEST_CODE)
 
         }.runOnQueue(Queues.MAIN)
-        
-        
-        
-        OnActivityResult { _,result->
-            if(result.requestCode==UPI_REQUEST_CODE) {
-                val res=result.data?.getStringExtra("response")
-                sendEvent("PaymentResult",
+
+
+
+        OnActivityResult { _, result ->
+            if (result.requestCode == UPI_REQUEST_CODE) {
+                val res = result.data?.getStringExtra("response").orEmpty()
+                val params = res.split("&").mapNotNull {
+                    val parts = it.split("=", limit = 2)
+                    if (parts.size == 2)
+                        parts[0].lowercase() to parts[1]
+                    else null
+
+                }.toMap()
+                val status = params["status"]?.uppercase()
+                val paymentStatus = when (status) {
+                    "SUCCESS","PAID" -> "SUCCESS"
+                    "FAILURE", "FAILED" -> "FAILED"
+                    "SUBMITTED", "PENDING" -> "PENDING"
+                    else -> "UNKNOWN"
+                }
+                sendEvent(
+                    "PaymentResult",
                     mapOf(
                         "response" to res,
-                            "resultCode" to result.resultCode
-                    ))
+                        "resultCode" to result.resultCode,
+                            "status" to paymentStatus
+                    )
+                )
             }
-            
-         }
+
+        }
     }
 }
